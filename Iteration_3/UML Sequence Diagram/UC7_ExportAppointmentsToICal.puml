@@ -1,0 +1,159 @@
+@startuml
+title Interaction Diagram - Export Appointments to iCalendar
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 20
+skinparam BoxPadding 15
+skinparam maxMessageSize 65
+
+actor "Administrative Staff" as Admin
+
+box "Presentation Layer" #F5F5F5
+    participant ":CalendarExportUI" as UI
+end box
+
+box "Domain Layer" #F5F5F5
+    participant ":ICalExportService" as ExportService
+    participant ":AppointmentService" as AppointmentService
+    participant "appointment:Appointment" as Appointment
+end box
+
+box "Integration Layer" #F5F5F5
+    participant "gateway:ICalGateway" as Gateway
+end box
+
+box "Persistence Layer" #F5F5F5
+    participant ":AppointmentMapper" as Mapper
+end box
+
+== exportAppointments ==
+
+Admin -> UI : exportAppointments(PROFESSIONAL,\nprofessionalID, startDate, outputFilePath)
+activate UI
+
+opt [startDate not specified]
+    note right of UI
+        startDate = current date
+    end note
+end
+
+UI -> ExportService : exportAppointments(PROFESSIONAL,\nprofessionalID, startDate, outputFilePath)
+activate ExportService
+
+ExportService -> AppointmentService : findAppointmentsByProfessional(\nprofessionalID, startDate)
+activate AppointmentService
+
+AppointmentService -> Mapper : findByProfessional(professionalID, startDate)
+activate Mapper
+
+Mapper --> AppointmentService : appointments
+deactivate Mapper
+
+AppointmentService --> ExportService : appointments
+deactivate AppointmentService
+
+ExportService -> ExportService : selectBookedAppointments(appointments)
+activate ExportService
+
+loop [for each appointment]
+
+    ExportService -> Appointment : getStatus()
+    activate Appointment
+    Appointment --> ExportService : status
+    deactivate Appointment
+
+    note right of ExportService
+        Retain only BOOKED appointments.
+        CANCELLED appointments are excluded.
+    end note
+
+end
+
+ExportService --> ExportService : bookedAppointments
+deactivate ExportService
+
+loop [for each booked appointment]
+
+    ExportService -> Appointment : getAppointmentID()
+    activate Appointment
+    Appointment --> ExportService : appointmentID
+    deactivate Appointment
+
+    ExportService -> Appointment : getStartDateTime()
+    activate Appointment
+    Appointment --> ExportService : startDateTime
+    deactivate Appointment
+
+    ExportService -> Appointment : getEndDateTime()
+    activate Appointment
+    Appointment --> ExportService : endDateTime
+    deactivate Appointment
+
+    ExportService -> ExportService : prepareCalendarEvent(appointmentID,\nstartDateTime, endDateTime)
+    activate ExportService
+
+    create participant "event:CalendarEvent" as Event
+
+    ExportService -> Event : create(appointmentID, startDateTime,\nendDateTime, "Appointment")
+
+    note right of Event
+        No patient names.
+        No RAMQ numbers.
+        No insurance details.
+        No diagnoses or confidential
+        medical information.
+    end note
+
+    ExportService --> ExportService : event
+    deactivate ExportService
+
+end
+
+ExportService -> Gateway : exportCalendar(events, outputFilePath)
+activate Gateway
+
+note right of Gateway
+    Implemented by ICalGatewayImpl.
+    Generates the iCalendar structure
+    and writes the .ics file.
+end note
+
+create participant "result:ExportResult" as Result
+
+alt [file successfully generated]
+
+    Gateway -> Result : create(true, outputFilePath,\nexportedCount, null)
+
+else [file generation failed]
+
+    Gateway -> Result : create(false, outputFilePath,\n0, errorMessage)
+
+end
+
+Gateway --> ExportService : exportResult
+deactivate Gateway
+
+ExportService --> UI : exportResult
+deactivate ExportService
+
+alt [exportResult.successful]
+
+    UI -> UI : displayExportConfirmation(\noutputFilePath, exportedCount)
+
+    UI --> Admin : exportConfirmation
+
+else [export failed]
+
+    UI -> UI : displayError(errorMessage)
+
+    UI --> Admin : errorMessage
+
+end
+
+deactivate UI
+@enduml
+
+
