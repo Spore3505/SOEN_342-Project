@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS patients(id TEXT PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL, dob TEXT NOT NULL, phone TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS professionals(id TEXT PRIMARY KEY, name TEXT NOT NULL, info TEXT, specialty TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS schedules(id TEXT PRIMARY KEY, professional_id TEXT NOT NULL REFERENCES professionals(id), start_time TEXT NOT NULL, end_time TEXT NOT NULL, booked INTEGER NOT NULL, pending_offer TEXT, CHECK(start_time < end_time));
+CREATE TABLE IF NOT EXISTS resources(id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS referrals(id TEXT PRIMARY KEY, patient_id TEXT NOT NULL REFERENCES patients(id), referring_id TEXT NOT NULL REFERENCES professionals(id), requested_id TEXT REFERENCES professionals(id), specialty TEXT, type TEXT NOT NULL, CHECK(requested_id IS NOT NULL OR specialty IS NOT NULL));
+CREATE TABLE IF NOT EXISTS appointments(id TEXT PRIMARY KEY, patient_id TEXT NOT NULL REFERENCES patients(id), professional_id TEXT NOT NULL REFERENCES professionals(id), schedule_id TEXT NOT NULL REFERENCES schedules(id), start_time TEXT NOT NULL, end_time TEXT NOT NULL, status TEXT NOT NULL, referral_id TEXT REFERENCES referrals(id), notes TEXT NOT NULL, CHECK(start_time < end_time));
+CREATE TABLE IF NOT EXISTS appointment_resources(appointment_id TEXT REFERENCES appointments(id), resource_id TEXT REFERENCES resources(id), PRIMARY KEY(appointment_id,resource_id));
+CREATE TABLE IF NOT EXISTS waitlist(id TEXT PRIMARY KEY, patient_id TEXT NOT NULL REFERENCES patients(id), preferred_professional TEXT, specialty TEXT, start_date TEXT, end_date TEXT, priority INTEGER NOT NULL CHECK(priority>=1), status TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS offers(id TEXT PRIMARY KEY, entry_id TEXT NOT NULL REFERENCES waitlist(id), schedule_id TEXT NOT NULL REFERENCES schedules(id), offered_time TEXT NOT NULL, outcome TEXT NOT NULL);
