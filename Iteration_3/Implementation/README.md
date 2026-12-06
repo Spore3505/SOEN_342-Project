@@ -20,13 +20,13 @@ mvn compile exec:java -Dexec.mainClass=Main -Dexec.args=test-clinic.db
 
 ## Menu and sample workflow
 
-1. Register a professional (option 10) and patient (8). Import the provided `availability.csv` (4), or generate new availability (3). The supplied CSV dates are November 2026; use new dates for a future-calendar demo. Imported professional IDs get placeholder records if not registered; option 10 can fill in names and specialties.
-2. Register resources (11), e.g. `ROOM1` and `ECG1`.
-3. Issue a referral (13), specifying patient, registered referring professional, requested specialty and/or professional, and referral type.
-4. Book an appointment (1), choosing an existing schedule ID and optionally a referral and comma-separated resource IDs. Use option 17 to view records. Option 12 can change resources and option 14 can link a referral to an existing booked appointment. A phone-offer booking can receive resources/referral afterward through these same options.
-5. Conduct or finalize consultation (15), using additional notes for any details not represented as dedicated fields. Completed appointments cannot be cancelled or finalized again.
-6. Export appointments (16): choose professional, patient or referral type; enter the filter value, optional start date and an `.ics` filename. Blank start date means today in the clinic timezone (America/Toronto). Cancelled records are excluded. The export uses generic summaries, UTC timestamps and opaque UIDs; no patient names, medical notes, insurance or RAMQ data are included for any filter.
-7. Exit (9), restart and check records (17).
+1. Register a professional (option 9) and patient (8). Import the provided `availability.csv` (4), or generate new availability (3). The supplied CSV dates are November 2026; use new dates for a future-calendar demo. Imported professional IDs get placeholder records if not registered; option 9 can fill in names and specialties.
+2. Register resources (10), e.g. `ROOM1` and `ECG1`.
+3. Issue a referral (12), specifying patient, registered referring professional, requested specialty and/or professional, and referral type.
+4. Book an appointment (1), choosing an existing schedule ID and optionally a referral and comma-separated resource IDs. Use option 16 to view records. Option 11 can change resources and option 13 can link a referral to an existing booked appointment. A phone-offer booking can receive resources/referral afterward through these same options.
+5. Conduct or finalize consultation (14), using additional notes for any details not represented as dedicated fields. Completed appointments cannot be cancelled or finalized again.
+6. Export appointments (15): choose professional, patient or referral type; enter the filter value, optional start date and an `.ics` filename. Blank start date means today in the clinic timezone (America/Toronto). Cancelled records are excluded. The export uses generic summaries, UTC timestamps and opaque UIDs; no patient names, medical notes, insurance or RAMQ data are included for any filter.
+7. Exit (17), restart and check records (16).
 
 ## Code organization
 
