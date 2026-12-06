@@ -219,15 +219,15 @@ public class Main {
                             + "\n6. Manage Patient Waiting List"
                             + "\n7. Cancel Appointment"
                             + "\n8. Register Patient"
-                            + "\n9. Exit"
-                            + "\n10. Register or Update Professional"
-                            + "\n11. Register Resource"
-                            + "\n12. Allocate Resources to Appointment"
-                            + "\n13. Issue Referral"
-                            + "\n14. Link Referral to Appointment"
-                            + "\n15. Conduct / Finalize Consultation"
-                            + "\n16. Export Appointments (.ics)"
-                            + "\n17. View Records");
+                            + "\n9. Register or Update Professional"
+                            + "\n10. Register Resource"
+                            + "\n11. Allocate Resources to Appointment"
+                            + "\n12. Issue Referral"
+                            + "\n13. Link Referral to Appointment"
+                            + "\n14. Conduct / Finalize Consultation"
+                            + "\n15. Export Appointments (.ics)"
+                            + "\n16. View Records"
+                            + "\n17. Exit");
             if (!input.hasNextLine()) {
                 return;
             }
@@ -267,7 +267,7 @@ public class Main {
                     case "3": {
                         String doctor = upper("Enter doctor ID: ");
                         if (!b.professionals.containsKey(doctor)) {
-                            throw new IllegalArgumentException("Register professional using option 10 first.");
+                            throw new IllegalArgumentException("Register professional using option 9 first.");
                         }
                         LocalDate start = LocalDate.parse(ask("Enter start date (YYYY-MM-DD): "));
                         LocalDate end = LocalDate.parse(ask("Enter end date (YYYY-MM-DD): "));
@@ -369,7 +369,7 @@ public class Main {
                         break;
                     }
 
-                    case "10": {
+                    case "9": {
                         String id = upper("Professional ID: ");
                         var professional = new HealthcareProfessional(id, Models.require(trimmed("Name: ")),
                                 trimmed("Professional information: "), Models.require(trimmed("Specialty: ")));
@@ -379,14 +379,14 @@ public class Main {
                         break;
                     }
 
-                    case "11": {
+                    case "10": {
                         var r = new Resource(upper("Resource ID: "), trimmed("Name: "), trimmed("Type (room/equipment/etc.): "));
                         b.registerResource(r);
                         System.out.println("Resource registered: " + r);
                         break;
                     }
 
-                    case "12": {
+                    case "11": {
                         show(b.appointments);
                         show(b.resources.values());
                         b.allocateResources(upper("Appointment ID: "), resourceIds(optional("Resource IDs (comma separated; blank clears allocation): ")));
@@ -394,7 +394,7 @@ public class Main {
                         break;
                     }
 
-                    case "13": {
+                    case "12": {
                         show(b.professionals.values());
                         String patient = upper("Patient ID: ");
                         String referring = upper("Referring professional ID: ");
@@ -408,7 +408,7 @@ public class Main {
                         break;
                     }
 
-                    case "14": {
+                    case "13": {
                         show(b.appointments);
                         show(b.referrals.values());
                         b.linkReferral(upper("Appointment ID: "), upper("Referral ID: "));
@@ -416,7 +416,7 @@ public class Main {
                         break;
                     }
 
-                    case "15": {
+                    case "14": {
                         show(b.appointments);
                         String id = upper("Appointment ID: ");
                         var appointment = b.findAppointment(id);
@@ -430,7 +430,7 @@ public class Main {
                         break;
                     }
 
-                    case "16": {
+                    case "15": {
                         System.out.println("1. Professional\n2. Patient\n3. Referral type");
                         int filter = integer("Filter: ");
                         if (filter < 1 || filter > 3) {
@@ -450,7 +450,7 @@ public class Main {
                         break;
                     }
 
-                    case "17": {
+                    case "16": {
                         System.out.println("Patients:");
                         show(p.patients.values());
                         System.out.println("Professionals:");
@@ -466,7 +466,7 @@ public class Main {
                         break;
                     }
 
-                    case "9":
+                    case "17":
                         System.out.println("Goodbye!");
                         return;
                     default:
