@@ -107,13 +107,13 @@ Alternatively, open the Implementation folder as a Maven project in IntelliJ IDE
 
 ### Example Workflow
 
-1. Register a professional (option 10) and patient (option 8).
+1. Register a professional (option 9) and patient (option 8).
 2. Create availability (option 3).
-3. Register resources (option 11) and issue a referral if needed (option 13).
+3. Register resources (option 10) and issue a referral if needed (option 12).
 4. Book an appointment (option 1).
-5. Record consultation notes or finalize an appointment (option 15).
-6. Export appointments to iCalendar (option 16).
-7. View records (option 17), exit (option 9), and restart to verify persistence.
+5. Record consultation notes or finalize an appointment (option 14).
+6. Export appointments to iCalendar (option 15).
+7. View records (option 16), exit (option 17), and restart to verify persistence.
 
 Use synthetic patient information for demonstrations.
 
