@@ -1,0 +1,622 @@
+@startuml
+title Appointment Tracking System - Design Class Diagram (Iteration III)
+
+top to bottom direction
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam linetype polyline
+skinparam nodesep 55
+skinparam ranksep 75
+skinparam packageStyle rectangle
+skinparam packageTitleAlignment center
+skinparam ArrowFontSize 11
+
+hide circle
+
+' ==========================================
+' PRESENTATION LAYER
+' ==========================================
+
+package "Presentation Layer" {
+
+    class CalendarExportUI <<boundary>> {
+        +exportAppointments(selectionType : ExportType, selectionID : String, startDate : Date, outputFilePath : String) : void
+        +displayExportConfirmation(outputFilePath : String, exportedCount : Integer) : void
+        +displayError(message : String) : void
+    }
+
+}
+
+' ==========================================
+' APPLICATION SERVICES
+' ==========================================
+
+package "Application Services" {
+
+    class AppointmentService <<control>> {
+        +searchPatient(criteria : SearchCriteria) : List
+        +checkAppointmentAvailability(patientID : String, professionalID : String, locationID : String, serviceID : String, startDateTime : DateTime, endDateTime : DateTime) : Boolean
+        +bookAppointment(patientID : String, professionalID : String, locationID : String, serviceID : String, startDateTime : DateTime, endDateTime : DateTime, resourceIDs : List) : Appointment
+        +getAppointment(appointmentID : String) : Appointment
+        +getAppointmentDetails(appointmentID : String) : Appointment
+        +cancelAppointment(appointmentID : String) : void
+        +rescheduleAppointment(appointmentID : String, startDateTime : DateTime, endDateTime : DateTime) : Boolean
+        +registerArrival(appointmentID : String, arrivalDateTime : DateTime) : void
+        +findAppointmentsByProfessional(professionalID : String, startDate : Date) : List
+        +findAppointmentsByPatient(patientID : String, startDate : Date) : List
+        +findAppointmentsByReferralType(referralType : String, startDate : Date) : List
+    }
+
+    class PatientService <<control>> {
+        +findPatient(searchCriteria : SearchCriteria) : List
+        +getPatient(patientID : String) : Patient
+    }
+
+    class ProfessionalService <<control>> {
+        +getProfessional(professionalID : String) : HealthcareProfessional
+    }
+
+    class SpecialtyService <<control>> {
+        +getSpecialty(specialtyID : String) : MedicalSpecialty
+    }
+
+    class AvailabilityService <<control>> {
+        +makeAvailability(professionalID : String, locationID : String, startDateTime : DateTime, endDateTime : DateTime) : ProfessionalSchedule
+        +searchAvailability(professionalID : String, locationID : String, startDateTime : DateTime, endDateTime : DateTime) : List
+        +importAvailabilityCSV(inputFilePath : String) : Integer
+        +exportAvailabilityCSV(outputFilePath : String) : Integer
+    }
+
+    class WaitlistService <<control>> {
+        +addToWaitlist(patientID : String, professionalID : String, specialty : String, dateRange : DateRange, priority : Integer) : WaitlistEntry
+        +findEligibleEntries(slotID : String) : List
+        +updateWaitlistPriority(waitlistEntryID : String, newPriority : Integer) : void
+        +recordPhoneOffer(entryID : String, slotID : String) : AppointmentOffer
+        +recordOfferOutcome(offerID : String, accepted : Boolean) : void
+        +removeFromWaitlist(waitlistEntryID : String) : void
+    }
+
+    class ResourceAllocationService <<control>> {
+        +checkRequiredResources(serviceID : String, start : DateTime, end : DateTime) : Boolean
+        +checkResourceAvailability(resourceID : String, start : DateTime, end : DateTime, quantity : Integer) : Boolean
+        +allocateResources(appointmentID : String) : List
+        +releaseResources(appointmentID : String) : void
+    }
+
+    class ConsultationService <<control>> {
+        +registerPatientArrival(appointmentID : String, arrivalDateTime : DateTime) : void
+        +startConsultation(appointmentID : String) : Consultation
+        +recordClinicalInformation(consultationID : String, observations : String, diagnoses : String, treatmentRecommendations : String, followUpRequirements : String, additionalNotes : String) : ClinicalRecord
+    }
+
+    class ReferralService <<control>> {
+        +issueReferral(patientID : String, referringProfessionalID : String, requestedSpecialtyID : String, requestedProfessionalID : String, clinicalReason : String, priority : String) : Referral
+    }
+
+}
+
+' ==========================================
+' APPOINTMENT MANAGEMENT
+' ==========================================
+
+package "Appointment Management" {
+
+    class Patient <<entity>> {
+        -patientID : String
+        -firstName : String
+        -lastName : String
+        -dateOfBirth : Date
+        -phoneNumber : String
+        +addAppointment(appointment : Appointment) : void
+        +addReferral(referral : Referral) : void
+        +addClinicalRecord(record : ClinicalRecord) : void
+    }
+
+    class HealthcareProfessional <<entity>> {
+        -professionalID : String
+        -name : String
+        -professionalInformation : String
+        +addAppointment(appointment : Appointment) : void
+    }
+
+    class MedicalSpecialty <<entity>> {
+        -specialtyID : String
+        -name : String
+    }
+
+    class ClinicLocation <<entity>> {
+        -locationID : String
+        -address : String
+    }
+
+    class MedicalService <<entity>> {
+        -serviceID : String
+        -name : String
+        -requiresReferral : Boolean
+    }
+
+    class ProfessionalSchedule <<entity>> {
+        -scheduleID : String
+        -startDateTime : DateTime
+        -endDateTime : DateTime
+        +isAvailable(start : DateTime, end : DateTime) : Boolean
+    }
+
+    class AvailabilitySlot <<entity>> {
+        -slotID : String
+        -startDateTime : DateTime
+        -endDateTime : DateTime
+        -booked : Boolean
+        +setBooked(booked : Boolean) : void
+    }
+
+    class Appointment <<entity>> {
+        -appointmentID : String
+        -startDateTime : DateTime
+        -endDateTime : DateTime
+        -status : AppointmentStatus
+        -arrivalDateTime : DateTime
+        +getAppointmentID() : String
+        +getStartDateTime() : DateTime
+        +getEndDateTime() : DateTime
+        +getStatus() : AppointmentStatus
+        +confirm() : void
+        +cancel() : void
+        +complete() : void
+        +recordArrival(arrivalDateTime : DateTime) : void
+        +setStatus(status : AppointmentStatus) : void
+        +reschedule(startDateTime : DateTime, endDateTime : DateTime) : void
+        +startConsultation(startDateTime : DateTime) : Consultation
+    }
+
+    Patient "1 patient" -- "0..* appointments" Appointment : books
+
+    HealthcareProfessional "1 professional" -- "0..* appointments" Appointment : assigned
+
+    ClinicLocation "1 location" -- "0..* appointments" Appointment : hosts
+
+    MedicalService "1 service" -- "0..* appointments" Appointment : requested service
+
+    HealthcareProfessional "1 professional" -- "0..* schedules" ProfessionalSchedule : has
+
+    ClinicLocation "1 location" -- "0..* schedules" ProfessionalSchedule : applies at
+
+    HealthcareProfessional "0..*" -- "0..*" MedicalSpecialty : specializes in
+
+    HealthcareProfessional "0..*" -- "0..*" ClinicLocation : practises at
+
+    ProfessionalSchedule "1 schedule" -- "0..* slots" AvailabilitySlot : contains
+
+    AvailabilitySlot "1 slot" -- "0..* appointments" Appointment : scheduled in
+
+}
+
+' ==========================================
+' WAITLIST MANAGEMENT
+' ==========================================
+
+package "Waitlist Management" {
+
+    class WaitlistEntry <<entity>> {
+        -entryID : String
+        -requestedStartDate : Date
+        -requestedEndDate : Date
+        -priority : Integer
+        -status : WaitlistStatus
+        +changePriority(priority : Integer) : void
+        +remove() : void
+    }
+
+    class AppointmentOffer <<entity>> {
+        -offerID : String
+        -offeredDateTime : DateTime
+        -outcome : OfferOutcome
+        +accept() : void
+        +decline() : void
+    }
+
+    WaitlistEntry "1 waitlistEntry" -- "0..* offers" AppointmentOffer : receives
+
+}
+
+' ==========================================
+' RESOURCE MANAGEMENT
+' ==========================================
+
+package "Resource Management" {
+
+    class Resource <<entity>> {
+        -resourceID : String
+        -name : String
+        -resourceType : ResourceType
+        -roleName : String
+        -capacity : Integer
+    }
+
+    class ResourceRequirement <<entity>> {
+        -quantity : Integer
+    }
+
+    class ResourceAllocation <<entity>> {
+        -allocationID : String
+        -startDateTime : DateTime
+        -endDateTime : DateTime
+        -quantity : Integer
+    }
+
+    Resource "1 resource" -- "0..* requirements" ResourceRequirement : required type
+
+    Resource "1 resource" -- "0..* allocations" ResourceAllocation : allocated
+
+    note bottom of Resource
+        Human resources represent roles,
+        not individual personnel.
+        Capacity represents the available
+        quantity of the resource.
+    end note
+
+}
+
+' ==========================================
+' CLINICAL MANAGEMENT
+' ==========================================
+
+package "Clinical Management" {
+
+    class Consultation <<entity>> {
+        -consultationID : String
+        -dateTime : DateTime
+        +getPatient() : Patient
+        +getAppointment() : Appointment
+        +addClinicalRecord(observations : String, diagnoses : String, treatmentRecommendations : String, followUpRequirements : String, additionalNotes : String) : ClinicalRecord
+    }
+
+    class ClinicalRecord <<entity>> {
+        -recordID : String
+        -observations : String
+        -diagnoses : String
+        -treatmentRecommendations : String
+        -followUpRequirements : String
+        -additionalNotes : String
+    }
+
+    class Referral <<entity>> {
+        -referralID : String
+        -clinicalReason : String
+        -priority : String
+        -status : ReferralStatus
+    }
+
+    Consultation "1 consultation" -- "0..* clinicalRecords" ClinicalRecord : records
+
+}
+
+' ==========================================
+' ICALENDAR INTEGRATION
+' ==========================================
+
+package "Calendar Integration" {
+
+    class ICalExportService <<control>> {
+        +exportAppointments(selectionType : ExportType, selectionID : String, startDate : Date, outputFilePath : String) : ExportResult
+        -selectBookedAppointments(appointments : List) : List
+        -prepareCalendarEvent(appointmentID : String, startDateTime : DateTime, endDateTime : DateTime) : CalendarEvent
+    }
+
+    interface ICalGateway <<gateway>> {
+        +exportCalendar(events : List, outputFilePath : String) : ExportResult
+    }
+
+    class ICalGatewayImpl {
+        +exportCalendar(events : List, outputFilePath : String) : ExportResult
+        -generateICalendar(events : List) : String
+        -writeICSFile(outputFilePath : String) : void
+    }
+
+    class CalendarEvent <<value object>> {
+        -uid : String
+        -startDateTime : DateTime
+        -endDateTime : DateTime
+        -summary : String
+        +CalendarEvent(uid : String, startDateTime : DateTime, endDateTime : DateTime, summary : String)
+    }
+
+    class ExportResult <<value object>> {
+        -successful : Boolean
+        -outputFilePath : String
+        -exportedCount : Integer
+        -errorMessage : String
+        +ExportResult(successful : Boolean, outputFilePath : String, exportedCount : Integer, errorMessage : String)
+    }
+
+    ICalGateway <|.. ICalGatewayImpl
+
+    ICalExportService --> ICalGateway : gateway
+    ICalExportService ..> CalendarEvent : creates
+    ICalExportService ..> ExportResult : returns
+
+    ICalGatewayImpl ..> CalendarEvent : serializes
+    ICalGatewayImpl ..> ExportResult : returns
+
+    note bottom of CalendarEvent
+        Contains only permitted calendar data.
+        No RAMQ numbers, insurance details,
+        diagnoses or confidential medical data.
+        Professional exports omit patient names.
+    end note
+
+}
+
+' ==========================================
+' PERSISTENCE LAYER
+' ==========================================
+
+package "Persistence Layer" {
+
+    class AppointmentMapper <<mapper>> {
+        +findByID(appointmentID : String) : Appointment
+        +findByProfessional(professionalID : String, startDate : Date) : List
+        +findByPatient(patientID : String, startDate : Date) : List
+        +findByReferralType(referralType : String, startDate : Date) : List
+        +insert(appointment : Appointment) : void
+        +update(appointment : Appointment) : void
+    }
+
+    class PatientMapper <<mapper>> {
+        +findByID(patientID : String) : Patient
+        +findPatient(criteria : SearchCriteria) : List
+        +insert(patient : Patient) : void
+        +update(patient : Patient) : void
+    }
+
+    class ProfessionalMapper <<mapper>> {
+        +findByID(professionalID : String) : HealthcareProfessional
+    }
+
+    class SpecialtyMapper <<mapper>> {
+        +findByID(specialtyID : String) : MedicalSpecialty
+    }
+
+    class ScheduleMapper <<mapper>> {
+        +findByProfessional(professionalID : String) : List
+        +findAll() : List
+        +insert(schedule : ProfessionalSchedule) : void
+        +update(schedule : ProfessionalSchedule) : void
+    }
+
+    class WaitlistMapper <<mapper>> {
+        +findByID(entryID : String) : WaitlistEntry
+        +findAll() : List
+        +insert(entry : WaitlistEntry) : void
+        +update(entry : WaitlistEntry) : void
+        +delete(entryID : String) : void
+    }
+
+    class AppointmentOfferMapper <<mapper>> {
+        +findByID(offerID : String) : AppointmentOffer
+        +insert(offer : AppointmentOffer) : void
+        +update(offer : AppointmentOffer) : void
+    }
+
+    class ResourceAllocationMapper <<mapper>> {
+        +findByResource(resourceID : String) : List
+        +insert(allocation : ResourceAllocation) : void
+        +deleteByAppointment(appointmentID : String) : void
+    }
+
+    class ConsultationMapper <<mapper>> {
+        +getConsultation(consultationID : String) : Consultation
+        +insert(consultation : Consultation) : void
+        +update(consultation : Consultation) : void
+        +insert(record : ClinicalRecord) : void
+    }
+
+    class ReferralMapper <<mapper>> {
+        +findByID(referralID : String) : Referral
+        +insert(referral : Referral) : void
+        +update(referral : Referral) : void
+    }
+
+    class DatabaseConnection {
+        +getConnection() : Connection
+        +close() : void
+    }
+
+    class "SQLite Database" as SQLite <<database>>
+
+    AppointmentMapper --> DatabaseConnection
+    PatientMapper --> DatabaseConnection
+    ProfessionalMapper --> DatabaseConnection
+    SpecialtyMapper --> DatabaseConnection
+    ScheduleMapper --> DatabaseConnection
+    WaitlistMapper --> DatabaseConnection
+    AppointmentOfferMapper --> DatabaseConnection
+    ResourceAllocationMapper --> DatabaseConnection
+    ConsultationMapper --> DatabaseConnection
+    ReferralMapper --> DatabaseConnection
+
+    DatabaseConnection --> SQLite
+
+}
+
+' ==========================================
+' ENUMERATIONS
+' ==========================================
+
+package "Enumerations" {
+
+    enum AppointmentStatus {
+        BOOKED
+        ARRIVED
+        IN_PROGRESS
+        COMPLETED
+        CANCELLED
+    }
+
+    enum WaitlistStatus {
+        ACTIVE
+        OFFERED
+        BOOKED
+        REMOVED
+    }
+
+    enum OfferOutcome {
+        PENDING
+        ACCEPTED
+        DECLINED
+    }
+
+    enum ResourceType {
+        HUMAN
+        ROOM
+        EQUIPMENT
+    }
+
+    enum ReferralStatus {
+        PENDING
+        COMPLETED
+        CANCELLED
+    }
+
+    enum ExportType {
+        PROFESSIONAL
+        PATIENT
+        REFERRAL_TYPE
+    }
+
+}
+
+' ==========================================
+' SUPPORTING VALUE TYPES
+' ==========================================
+
+package "Supporting Types" {
+
+    class SearchCriteria <<value object>> {
+        -insuranceNumber : String
+        -dateOfBirth : Date
+        -phoneNumber : String
+        -firstName : String
+        -lastName : String
+    }
+
+    class DateRange <<value object>> {
+        -startDate : Date
+        -endDate : Date
+    }
+
+}
+
+' ==========================================
+' CROSS-PACKAGE DOMAIN ASSOCIATIONS
+' ==========================================
+
+Patient "1 patient" -- "0..* waitlistEntries" WaitlistEntry : requests
+
+HealthcareProfessional "0..1 preferredProfessional" -- "0..* waitlistEntries" WaitlistEntry : preferred professional
+
+MedicalSpecialty "0..1 preferredSpecialty" -- "0..* waitlistEntries" WaitlistEntry : preferred specialty
+
+AvailabilitySlot "1 offeredSlot" -- "0..* offers" AppointmentOffer : offered slot
+
+Appointment "0..1 resultingAppointment" -- "0..1 acceptedOffer" AppointmentOffer : results from acceptance
+
+Appointment "1 appointment" -- "0..* resourceAllocations" ResourceAllocation : uses
+
+MedicalService "1 service" -- "0..* resourceRequirements" ResourceRequirement : requires
+
+Appointment "1 appointment" -- "0..1 consultation" Consultation : results in
+
+Patient "1 patient" -- "0..* referrals" Referral : subject of
+
+HealthcareProfessional "1 referringProfessional" -- "0..* issuedReferrals" Referral : issues
+
+HealthcareProfessional "0..1 requestedProfessional" -- "0..* receivedReferrals" Referral : requested professional
+
+MedicalSpecialty "0..1 requestedSpecialty" -- "0..* referrals" Referral : requested specialty
+
+Referral "0..1 referral" -- "0..* appointments" Appointment : supports
+
+' ==========================================
+' SERVICE ASSOCIATIONS
+' ==========================================
+
+AppointmentService --> Appointment : manages
+AppointmentService --> PatientService
+AppointmentService --> ProfessionalService
+AppointmentService --> AvailabilityService
+AppointmentService --> ResourceAllocationService
+AppointmentService --> WaitlistService
+
+PatientService --> Patient : manages
+
+ProfessionalService --> HealthcareProfessional : manages
+
+SpecialtyService --> MedicalSpecialty : manages
+
+AvailabilityService --> ProfessionalSchedule : manages
+AvailabilityService --> AvailabilitySlot : manages
+
+WaitlistService --> WaitlistEntry : manages
+WaitlistService --> AppointmentOffer : manages
+
+ResourceAllocationService --> ResourceAllocation : manages
+ResourceAllocationService --> Resource : manages
+
+ConsultationService --> Consultation : manages
+ConsultationService --> ClinicalRecord : manages
+ConsultationService --> AppointmentService
+ConsultationService --> ResourceAllocationService
+
+ReferralService --> Referral : manages
+ReferralService --> PatientService
+ReferralService --> ProfessionalService
+ReferralService --> SpecialtyService
+
+' ==========================================
+' CALENDAR EXPORT ASSOCIATIONS
+' ==========================================
+
+CalendarExportUI --> ICalExportService
+ICalExportService --> AppointmentService
+ICalExportService ..> Appointment : reads
+
+' ==========================================
+' SERVICE-PERSISTENCE ASSOCIATIONS
+' ==========================================
+
+AppointmentService --> AppointmentMapper
+
+PatientService --> PatientMapper
+
+ProfessionalService --> ProfessionalMapper
+
+SpecialtyService --> SpecialtyMapper
+
+AvailabilityService --> ScheduleMapper
+
+WaitlistService --> WaitlistMapper
+WaitlistService --> AppointmentOfferMapper
+
+ResourceAllocationService --> ResourceAllocationMapper
+
+ConsultationService --> ConsultationMapper
+ConsultationService --> AppointmentMapper
+
+ReferralService --> ReferralMapper
+
+' ==========================================
+' ENUMERATION DEPENDENCIES
+' ==========================================
+
+Appointment ..> AppointmentStatus
+WaitlistEntry ..> WaitlistStatus
+AppointmentOffer ..> OfferOutcome
+Resource ..> ResourceType
+Referral ..> ReferralStatus
+ICalExportService ..> ExportType
+
+@enduml
